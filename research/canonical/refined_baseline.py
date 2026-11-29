@@ -42,6 +42,10 @@ def allowed(entry):
     # The sealed window opens ONLY for sealed_run.py, which sets SEALED_RUN=1 after research_docs/SEALED_HYPOTHESES.md is marked FROZEN (it checks that itself).
     if os.environ.get('SEALED_RUN') == '1' and SEALED_START <= entry <= SEALED_END:
         return True
+    # C51 (D-070): a second, narrower switch for the small-cap confirming read ONLY; needs research_docs/SMALL_CAP_CONFIRM_ONCE.md to exist (created after the development result was logged).
+    if (os.environ.get('SMALLCAP_CONFIRM') == '1' and SEALED_START <= entry <= SEALED_END
+            and (Path(__file__).resolve().parents[2] / 'research_docs' / 'SMALL_CAP_CONFIRM_ONCE.md').exists()):
+        return True
     return entry <= DEV_END or entry >= PILOT_START
 
 
