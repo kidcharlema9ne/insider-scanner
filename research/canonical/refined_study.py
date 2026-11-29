@@ -80,10 +80,11 @@ def evaluate_event_v2(e, all_dates, series):
         ratios = ratios_for([tuple(p) for p in e['purchases']], closes)
         status, med, g = identity_v2(ratios)
         cand = {'via': via, 'status': status, 'ratio': med, 'factor': g, 'n_cmp': len(ratios), 'bars': bars,
-                'liquid': bars == LIQ_WINDOW and nwin == LIQ_WINDOW and mean is not None and mean >= FLOOR}
+                'liquid': bars == LIQ_WINDOW and nwin == LIQ_WINDOW and mean is not None and mean >= FLOOR,
+                'dv': mean, 'nwin': nwin}   # dv/nwin added 29 Nov 2026 for C51 (small caps); 'liquid' is unchanged
         if best is None or (RANK[status], bars) > (RANK[best['status']], best['bars']):
             best = cand
-    return best or {'status': 'no_price', 'via': None, 'ratio': None, 'factor': None, 'n_cmp': 0, 'bars': 0, 'liquid': False}
+    return best or {'status': 'no_price', 'via': None, 'ratio': None, 'factor': None, 'n_cmp': 0, 'bars': 0, 'liquid': False, 'dv': None, 'nwin': 0}
 
 
 # ------------------------------------------------------------------ routine purchases (D-064)
