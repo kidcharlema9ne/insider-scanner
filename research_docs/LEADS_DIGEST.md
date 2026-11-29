@@ -37,3 +37,5 @@ Requiring the four buyers to buy on different dates (Entry 87, C42: excess falls
 2. Second price source with delisted history (decision for Michael), then re-price the missing 2011-2020 names.
 3. Survivorship by dollar-volume band for F and N (cost part done for F in Entry 70); real fills to pin the cost model.
 4. Michael's open scoring decisions: MICHAEL_DETERMINATIONS item 1.
+
+**Small caps ($0.5M to $3M a day, C51, Entries 105-107, 29 Nov 2026): NOT SUPPORTED.** Development 2006-2020 gross +0.317 ATR over SPY (n=811, mostly 2006-10; +0.078 after the REALISTIC cost model; wiped out by a 0.6% hidden wipe-out rate). The one confirming read 2021-04 to 2025-12 gave -0.163 gross (n=250), net of REALISTIC cost -0.387: pass rule FAIL (runs 46294350132, 46293942818; window already read once in Entry 93). Do not read 2021-2025 again for this idea.
