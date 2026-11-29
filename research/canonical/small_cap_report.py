@@ -8,7 +8,7 @@ summed excess gets a random sign, 10,000 draws, seed 20261129; chance = share of
 is printed beside it. Cost model = cost_stops_f.table_spread (Collver 2013) and impact_rt_atr; MILD (spread x1, 0.1% of daily volume, Y 0.5), REALISTIC
 (x2, 1%, 0.5), HARSH (x2, 5%, Y 1.0; WITHOUT the Corwin-Schultz max-term of Entry 70, which needs bar data: HARSH here is a little lower than Entry 70's).
 Dollar volume in cost = the event's own 15-session mean (dv). Wipe-out: Entry 65 method (m = h*n extra events at -p*mean(entry_open/ATR) - mean(SPY leg)).
-Usage: python small_cap_report.py dev RETURNS_FOLDER SMALL_CAP_DEV.json  |  --selftest
+Usage: python small_cap_report.py dev RETURNS_FOLDER SMALL_CAP_DEV.json  |  confirm RETURNS_FOLDER SMALL_CAP_CONFIRM.json (needs SMALLCAP_CONFIRM=1)  |  --selftest
 """
 import argparse, json, math, random, statistics, sys
 from collections import Counter, defaultdict
@@ -115,6 +115,32 @@ def section(label, rows):
         print(f'    break-even h (net of REALISTIC cost reaches zero): {be:.1%}')
 
 
+def verdict(rows):
+    """C51 PASS RULE, declared before any return: (a) >= 40 completed events; (b) mean excess net of REALISTIC cost > 0;
+    (c) week sign-flip chance of the gross mean <= 10%; (d) net of REALISTIC cost stays > 0 at h = 3% wipe-out at -55%.
+    FAIL if (a) holds and (b) fails. Otherwise NOT SHOWN; fewer than 40 events = INCONCLUSIVE."""
+    done = [r for r in rows if r['status'] == 'complete']
+    n = len(done)
+    print('\n=== C51 PASS RULE (declared in advance) ===')
+    if n < 40:
+        print(f'(a) n={n} < 40: INCONCLUSIVE')
+        return
+    gross = mean([r['excess_atr'] for r in done])
+    c = mean([cost(r, 'REALISTIC') for r in done])
+    net = gross - c
+    chance = sign_flip_chance(done)
+    k = mean([r['entry_open'] / r['atr'] for r in done])
+    s = mean([r['spy_atr'] for r in done])
+    h = 0.03
+    net_w = (n * net + h * n * (-0.55 * k - s)) / (n + h * n)
+    ok = [True, net > 0, chance <= 0.10, net_w > 0]
+    print(f'(a) n={n} >= 40: {ok[0]}')
+    print(f'(b) net of REALISTIC cost {net:+.3f} > 0: {ok[1]}')
+    print(f'(c) week sign-flip chance {chance:.1%} <= 10%: {ok[2]}')
+    print(f'(d) net at 3% wipe-out, -55% loss {net_w:+.3f} > 0: {ok[3]}')
+    print('VERDICT: ' + ('PASS' if all(ok) else 'FAIL' if not ok[1] else 'NOT SHOWN'))
+
+
 def load(folder, lst):
     meta = {(e['cik'], e['sym'], e['entry']): e for e in json.loads(Path(lst).read_text())}
     rows = []
@@ -139,7 +165,7 @@ def selftest():
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('cmd', nargs='?', choices=['dev'])
+    ap.add_argument('cmd', nargs='?', choices=['dev', 'confirm'])
     ap.add_argument('folder', nargs='?')
     ap.add_argument('lst', nargs='?')
     ap.add_argument('--selftest', action='store_true')
@@ -151,5 +177,13 @@ if __name__ == '__main__':
         assert all(r['entry'] <= DEV_END for r in rows)
         print(f'development list {n_list} events; return rows joined {len(rows)}')
         section('SMALL CAPS $0.5M-$3M a day, DEVELOPMENT 2006-2020 (exploratory; cannot pass anything)', rows)
+    elif a.cmd == 'confirm':
+        import os
+        assert os.environ.get('SMALLCAP_CONFIRM') == '1', 'SMALLCAP_CONFIRM=1 required'
+        rows, n_list = load(a.folder, a.lst)
+        assert all('2021-04-01' <= r['entry'] <= '2025-12-31' for r in rows)
+        print(f'confirming list {n_list} events; return rows joined {len(rows)}')
+        section('SMALL CAPS $0.5M-$3M a day, CONFIRMING 2021-04-01 to 2025-12-31 (one read; the C51 pass rule applies)', rows)
+        verdict(rows)
     else:
-        ap.error('use dev FOLDER LIST or --selftest')
+        ap.error('use dev|confirm FOLDER LIST or --selftest')
